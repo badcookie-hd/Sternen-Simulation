@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stern Simulation</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <section class="simulator">
+      <div class="control-panel">
+        <p class="eyebrow">Interaktives Sternmodell</p>
+        <h1>Stern Simulation</h1>
+
+        <div class="readout-grid" aria-label="Aktuelle Sternwerte">
+          <div>
+            <span class="label">Masse</span>
+            <strong id="massValue">1.00</strong>
+            <small>Sonnenmassen</small>
+          </div>
+          <div>
+            <span class="label">Alter</span>
+            <strong id="ageValue">0.0</strong>
+            <small id="ageDetail">Jahre seit Geburt</small>
+          </div>
+          <div>
+            <span class="label">Phase</span>
+            <strong id="phaseValue">Hauptreihe</strong>
+            <small id="lifetimeValue">Lebensdauer ca. 10 Mrd. Jahre</small>
+          </div>
+        </div>
+
+        <div class="preset-panel" aria-label="Stern-Presets">
+          <button class="preset-button" type="button" data-mass="0.3">Roter Zwerg</button>
+          <button class="preset-button" type="button" data-mass="1">Sonne</button>
+          <button class="preset-button" type="button" data-mass="8">Blauer Riese</button>
+          <button class="preset-button" type="button" data-mass="25">Massereicher Stern</button>
+        </div>
+
+        <div class="slider-group">
+          <label for="massSlider">Masse einstellen</label>
+          <input id="massSlider" type="range" min="0.2" max="35" step="0.1" value="1">
+          <div class="range-labels">
+            <span>0.2 Sonnenmassen</span>
+            <span>35 Sonnenmassen</span>
+          </div>
+        </div>
+
+        <div class="slider-group">
+          <label for="ageSlider">Alter des Sternes</label>
+          <input id="ageSlider" type="range" min="0" max="100" step="0.1" value="35">
+          <div id="lifeTimeline" class="life-timeline" aria-hidden="true">
+            <div id="timelineSegments" class="timeline-segments"></div>
+            <span id="ageFill"></span>
+            <b id="timelineMarker"></b>
+          </div>
+          <div id="timelineLabels" class="timeline-labels">
+            <span>Geburt</span>
+            <span>Hauptreihe</span>
+            <span>Endstadium</span>
+          </div>
+          <div id="phaseLegend" class="phase-legend" aria-label="Phasen des Sterns"></div>
+          <div class="phase-actions">
+            <button id="showSupernovaButton" type="button">Supernova zeigen</button>
+            <button id="showBlackHoleButton" type="button">Schwarzes Loch zeigen</button>
+          </div>
+          <p id="phaseHint" class="phase-hint">Supernova und Schwarzes Loch erscheinen nur bei massereichen Sternen.</p>
+        </div>
+
+        <div class="timelapse-panel">
+          <div class="timelapse-head">
+            <h2>Zeitraffer</h2>
+            <span id="speedValue">1.0x</span>
+          </div>
+          <div class="timelapse-actions">
+            <button id="playButton" type="button">Start</button>
+            <button id="resetButton" type="button">Reset</button>
+          </div>
+          <label for="speedSlider">Geschwindigkeit</label>
+          <input id="speedSlider" type="range" min="0.2" max="12" step="0.2" value="1">
+          <p id="timelapseStatus">Bereit: Der Zeitraffer bewegt den Alters-Regler automatisch.</p>
+        </div>
+
+        <div class="info-field">
+          <h2>Info-Text</h2>
+          <p id="infoText"></p>
+        </div>
+      </div>
+
+      <div class="star-stage" aria-label="Visualisierung des Sternes">
+        <canvas id="starCanvas" class="star-canvas" aria-hidden="true"></canvas>
+        <div class="star-halo"></div>
+        <div id="star" class="star">
+          <span class="surface surface-one"></span>
+          <span class="surface surface-two"></span>
+          <span class="surface surface-three"></span>
+          <span class="flare flare-one"></span>
+          <span class="flare flare-two"></span>
+          <span class="shine"></span>
+        </div>
+        <div class="stage-caption">
+          <strong id="temperatureValue">5.800 K</strong>
+          <span id="radiusValue">Radius ca. 1.0 Sonnenradien</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="learning-section" aria-label="Erklaerkarten">
+      <article class="learning-card">
+        <span class="label">Warum?</span>
+        <h2>Schwere Sterne leben kuerzer</h2>
+        <p id="massLesson">Mehr Masse bedeutet viel hoeheren Druck im Kern. Dadurch laeuft die Fusion schneller ab.</p>
+      </article>
+      <article class="learning-card">
+        <span class="label">Ende</span>
+        <h2>Was passiert am Schluss?</h2>
+        <p id="endingLesson">Das Endstadium haengt stark von der Anfangsmasse ab.</p>
+      </article>
+      <article class="learning-card">
+        <span class="label">Zeitraffer</span>
+        <h2>Timeline lesen</h2>
+        <p id="timelineLesson">Die farbigen Abschnitte zeigen, wann welche Entwicklungsphase erreicht wird.</p>
+      </article>
+    </section>
+
+    <section class="diagnostics-section" aria-label="Physikalischer Stern-Steckbrief">
+      <div class="section-heading">
+        <p class="eyebrow">Stern-Steckbrief</p>
+        <h2>Physik des aktuellen Zustands</h2>
+      </div>
+
+      <div class="diagnostics-grid">
+        <article class="diagnostic-item diagnostic-gravity">
+          <span class="label">Oberflaechengravitation</span>
+          <strong id="surfaceGravityValue">1,0x Sonne</strong>
+          <div class="diagnostic-meter" aria-hidden="true"><span id="surfaceGravityMeter"></span></div>
+          <small id="surfaceGravityDetail">An der sichtbaren Sternoberflaeche</small>
+        </article>
+        <article class="diagnostic-item diagnostic-density">
+          <span class="label">Mittlere Dichte</span>
+          <strong id="densityValue">1,41 g/cm3</strong>
+          <div class="diagnostic-meter" aria-hidden="true"><span id="densityMeter"></span></div>
+          <small id="densityDetail">Masse verteilt auf das Sternvolumen</small>
+        </article>
+        <article class="diagnostic-item diagnostic-escape">
+          <span class="label">Fluchtgeschwindigkeit</span>
+          <strong id="escapeVelocityValue">618 km/s</strong>
+          <div class="diagnostic-meter" aria-hidden="true"><span id="escapeVelocityMeter"></span></div>
+          <small id="escapeVelocityDetail">Noetig, um der Gravitation zu entkommen</small>
+        </article>
+        <article class="diagnostic-item diagnostic-energy">
+          <span class="label">Energiequelle</span>
+          <strong id="fusionStateValue">Wasserstofffusion</strong>
+          <div class="diagnostic-meter" aria-hidden="true"><span id="fusionStateMeter"></span></div>
+          <small id="fusionStateDetail">Bewohnbare Zone: 0,95 bis 1,37 AU</small>
+        </article>
+      </div>
+    </section>
+
+    <section class="hr-section" aria-label="Hertzsprung-Russell-Diagramm">
+      <div class="section-heading">
+        <p class="eyebrow">HR-Diagramm</p>
+        <h2>Temperatur und Leuchtkraft</h2>
+      </div>
+
+      <div class="hr-layout">
+        <div id="hrChart" class="hr-chart">
+          <div class="hr-grid" aria-hidden="true"></div>
+          <div id="hrStarField" class="hr-star-field" aria-hidden="true"></div>
+          <div id="hrModeBadge" class="hr-mode-badge">stabiler Stern</div>
+          <div class="hr-axis-title hr-left-title">
+            <strong>Helligkeit</strong>
+            <span>absolute Mag</span>
+          </div>
+          <div class="hr-axis-title hr-right-title">
+            <strong>Leuchtkraft</strong>
+            <span>relativ zur Sonne</span>
+          </div>
+          <div class="hr-scale hr-left-scale" aria-hidden="true">
+            <span style="--tick-y: 12%">-10</span>
+            <span style="--tick-y: 30%">-5</span>
+            <span style="--tick-y: 50%">0</span>
+            <span style="--tick-y: 68%">+5</span>
+            <span style="--tick-y: 84%">+10</span>
+          </div>
+          <div class="hr-scale hr-right-scale" aria-hidden="true">
+            <span style="--tick-y: 12%">1 Mio.</span>
+            <span style="--tick-y: 32%">10 Tsd.</span>
+            <span style="--tick-y: 52%">100</span>
+            <span style="--tick-y: 70%">1</span>
+            <span style="--tick-y: 86%">0,01</span>
+          </div>
+          <span class="hr-zone hr-zone-main">Hauptreihe</span>
+          <span class="hr-zone hr-zone-supergiants">Ueberriesen</span>
+          <span class="hr-zone hr-zone-giants">Riesenbereich</span>
+          <span class="hr-zone hr-zone-dwarfs">Kompakte Reste</span>
+          <span class="hr-zone hr-zone-cool">kuehle Zwerge</span>
+          <span id="hrMarker" class="hr-marker">
+            <b></b>
+            <em id="hrMarkerLabel">Sonne</em>
+          </span>
+          <div class="hr-spectral-scale" aria-hidden="true">
+            <div class="hr-spectral-classes">
+              <span>O</span>
+              <span>B</span>
+              <span>A</span>
+              <span>F</span>
+              <span>G</span>
+              <span>K</span>
+              <span>M</span>
+              <span>L</span>
+              <span>T</span>
+            </div>
+            <div class="hr-temperature-scale">
+              <span>50.000 K</span>
+              <span>30.000</span>
+              <span>10.000</span>
+              <span>7.500</span>
+              <span>6.500</span>
+              <span>5.000</span>
+              <span>3.500</span>
+              <span>2.000</span>
+              <span>1.000 K</span>
+            </div>
+            <strong>Spektralklasse und Oberflaechentemperatur</strong>
+          </div>
+        </div>
+
+        <aside class="hr-info">
+          <span class="label">Aktueller Punkt</span>
+          <h3 id="hrTitle">Hauptreihe</h3>
+          <p id="hrText">Der Marker zeigt, wo der aktuelle Stern im Hertzsprung-Russell-Diagramm liegt.</p>
+          <dl class="hr-stats">
+            <div>
+              <dt>Temperatur</dt>
+              <dd id="hrTemperature">5.800 K</dd>
+            </div>
+            <div>
+              <dt>Leuchtkraft</dt>
+              <dd id="hrLuminosity">1 L Sonne</dd>
+            </div>
+            <div>
+              <dt>Radius</dt>
+              <dd id="hrRadius">1 R Sonne</dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    <section class="comparison-section" aria-label="Groessenvergleich mit Planeten">
+      <div class="section-heading comparison-heading">
+        <div>
+          <p class="eyebrow">Groessenvergleich</p>
+          <h2>Stern und bewegliche Planeten</h2>
+        </div>
+        <div class="comparison-actions">
+          <button id="physicsButton" type="button">Physik starten</button>
+          <button id="orbitPlanetsButton" type="button">Orbits setzen</button>
+          <button id="scaleModeButton" type="button">Skala: realistisch</button>
+          <button id="resetPlanetsButton" type="button">Planeten ordnen</button>
+        </div>
+      </div>
+
+      <div class="comparison-layout">
+        <div id="comparisonStage" class="comparison-stage">
+          <div class="comparison-grid" aria-hidden="true"></div>
+          <div id="scaleStar" class="scale-star">
+            <span class="true-scale-dot" aria-hidden="true"></span>
+            <span class="scale-star-text">
+              <strong id="scaleStarTitle">Aktueller Stern</strong>
+              <small id="scaleStarLabel">1 Sonnenradius</small>
+            </span>
+          </div>
+          <div id="comparisonZoneLegend" class="comparison-zone-legend" aria-hidden="true">
+            <span><i class="zone-dot zone-dot-influence"></i><b id="comparisonTidalLabel">Einflusszone</b></span>
+            <span><i class="zone-dot zone-dot-danger"></i><b id="comparisonDangerLabel">Kernzone</b></span>
+          </div>
+          <div id="orbitLayer" class="orbit-layer" aria-hidden="true"></div>
+          <div id="stellarReferenceLayer" class="stellar-reference-layer" aria-hidden="true"></div>
+          <div id="planetLayer" class="planet-layer"></div>
+        </div>
+
+        <aside class="comparison-info">
+          <span class="label">Auswahl</span>
+          <h3 id="comparisonTitle">Erde</h3>
+          <p id="comparisonText">Ziehe Planeten im Feld, um sie direkt neben den Stern oder zueinander zu legen.</p>
+          <div class="comparison-time-panel">
+            <div class="timelapse-head">
+              <h3>Vergleich-Zeitraffer</h3>
+              <span id="comparisonSpeedValue">1.0x</span>
+            </div>
+            <label for="comparisonSpeedSlider">Physikgeschwindigkeit</label>
+            <input id="comparisonSpeedSlider" type="range" min="0.2" max="8" step="0.2" value="1">
+            <p id="comparisonTimeStatus">Beschleunigt nur die Planetenbewegung im Vergleichsfeld.</p>
+          </div>
+          <dl class="comparison-stats">
+            <div>
+              <dt>Darstellung</dt>
+              <dd id="comparisonScaleInfo">Logarithmisch skaliert</dd>
+            </div>
+            <div>
+              <dt>Verhaeltnis</dt>
+              <dd id="comparisonRatio">Stern ca. 109x Erddurchmesser</dd>
+            </div>
+            <div>
+              <dt>Physikzustand</dt>
+              <dd id="comparisonPhysicsState">Stabil</dd>
+            </div>
+            <div>
+              <dt>Physikprofil</dt>
+              <dd id="comparisonPhysicsProfile">Stabile Sternbahn</dd>
+            </div>
+            <div>
+              <dt>Zone</dt>
+              <dd id="comparisonDangerZone">Einflusszone sichtbar</dd>
+            </div>
+            <div>
+              <dt>Sim-Zeit</dt>
+              <dd id="comparisonTimeReadout">0,00 Jahre / 0,000 Lj</dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    <section class="shell-section">
+      <div class="section-heading">
+        <p class="eyebrow">Im Moment</p>
+        <h2>Schalenmodell im Stern</h2>
+      </div>
+
+      <div class="shell-layout">
+        <div class="shell-model" aria-label="Schalenmodell">
+          <div id="shellStack" class="shell-stack"></div>
+        </div>
+
+        <div class="shell-info">
+          <h3 id="shellTitle">Wasserstofffusion im Kern</h3>
+          <p id="shellDescription"></p>
+          <ul id="shellList"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
